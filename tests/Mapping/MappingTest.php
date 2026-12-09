@@ -9,6 +9,8 @@
  * file that was distributed with this source code.
  */
 
+declare(strict_types=1);
+
 namespace Austral\EntityBundle\Tests\Mapping;
 
 use Austral\EntityBundle\EntityAttributes\EntitiesAttributes;
