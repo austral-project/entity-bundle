@@ -15,9 +15,11 @@ namespace Austral\EntityBundle\Attribute;
 
 /**
  * Sanitizes the (string) value of the property before it is saved to the database,
- * with the named sanitizer configuration (e.g. "default", "html").
+ * with the named sanitizer configuration:
+ * - "text": a plain text, its tags are removed, the other characters are kept as typed (the template escapes it);
+ * - "html", "default": HTML, printed with |raw by the template.
  *
- * Example: #[AustralEntitySanitize("html")]
+ * Example: #[AustralEntitySanitize('text')]
  *
  * @author Matthieu Beurel <matthieu@austral.dev>
  *

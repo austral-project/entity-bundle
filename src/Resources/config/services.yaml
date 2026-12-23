@@ -5,6 +5,8 @@ services:
     tags: [ austral_entity.sanitizer_rule ]
   Austral\EntityBundle\Sanitizer\AustralHtmlSanitizer:
     tags: [austral_entity.sanitizer_rule]
+  Austral\EntityBundle\Sanitizer\AustralTextSanitizer:
+    tags: [austral_entity.sanitizer_rule]
 
   Austral\EntityBundle\Services\Sanitizer:
     arguments:

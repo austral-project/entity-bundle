@@ -89,6 +89,20 @@ class Sanitizer
   }
 
   /**
+   * propertiesOf
+   * The properties of a class that have a sanitizer configuration.
+   *
+   * @param class-string $class
+   * @param string       $config
+   *
+   * @return list<string>
+   */
+  public function propertiesOf(string $class, string $config): array
+  {
+    return array_keys($this->getSanitizedProperties(new \ReflectionClass($class)), $config, true);
+  }
+
+  /**
    * @param \ReflectionClass<object> $reflectionClass
    *
    * @return array<string, string>

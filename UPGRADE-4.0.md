@@ -187,6 +187,24 @@ Injecting a service is not affected: autowiring `Austral\EntityBundle\Mapping\Ma
 | `Mapping\Mapping` | `austral.entity.mapping` |
 | `EntityManager\EntityManager` | `austral.entity_manager` |
 
+### Plain texts are saved as typed
+
+The rules `default` and `html` of `#[AustralEntitySanitize]` save HTML: `L'été & co` became `L&#039;été &amp; co`, shown as such by `{{ page.name }}`. The new rule `text` removes the tags and keeps the other characters. The entities of website-bundle and seo-bundle use it; use it for the plain texts of your entities:
+
+```php
+#[AustralEntitySanitize('text')]
+protected ?string $title = null;
+```
+
+Then convert the values already saved, **once**, after a backup of the database (a second run would also decode the entities typed on purpose):
+
+```bash
+php bin/console austral:entity:decode-text --dry-run
+php bin/console austral:entity:decode-text
+```
+
+A template that prints these texts with `|raw` must no longer do it.
+
 ### Custom sanitizers are registered automatically
 
 A service of your application that implements `Austral\EntityBundle\Sanitizer\AustralSanitizerInterface` is now tagged `austral_entity.sanitizer_rule` automatically (with the default `autoconfigure: true` of an application). In 3.x the tag was only added to the sanitizers of the bundle, so yours were ignored unless you tagged them yourself. If you tagged them by hand, you can remove the tag.

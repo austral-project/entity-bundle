@@ -115,7 +115,7 @@ final class ContainerTest extends TestCase
     $sanitizers = new \ReflectionProperty(Sanitizer::class, 'sanitizers')->getValue($sanitizer);
 
     self::assertIsArray($sanitizers);
-    self::assertSame(['default', 'html'], array_keys($sanitizers));
+    self::assertSame(['default', 'html', 'text'], array_keys($sanitizers));
     self::assertContainsOnlyInstancesOf(HtmlSanitizerInterface::class, $sanitizers);
   }
 

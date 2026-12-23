@@ -9,3 +9,16 @@ services:
       - [ setEventDispatcher, [ '@event_dispatcher' ] ]
     tags:
       - { name: console.command, command: "austral:entity:initialise-bundle" }
+
+  ##### Command Decode text: the texts saved as HTML before Austral 4
+  Austral\EntityBundle\Services\TextDecoder:
+    arguments:
+      $doctrineEntityManager: '@doctrine.orm.entity_manager'
+      $sanitizer:             '@Austral\EntityBundle\Services\Sanitizer'
+  Austral\EntityBundle\Command\DecodeTextCommand:
+    arguments:
+      $textDecoder: '@Austral\EntityBundle\Services\TextDecoder'
+    calls:
+      - [ setEventDispatcher, [ '@event_dispatcher' ] ]
+    tags:
+      - { name: console.command, command: "austral:entity:decode-text" }

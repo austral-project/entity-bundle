@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- Rule `text` of `#[AustralEntitySanitize]` (`Sanitizer\AustralTextSanitizer`), for the plain texts (name, title, URL): the tags are removed, the other characters are kept as typed. The rules `default` and `html` save HTML (`L&#039;été`), which Twig escaped a second time
+- Command `austral:entity:decode-text` (`--dry-run`): converts the values of the properties with the rule `text` saved as HTML; `Sanitizer::propertiesOf()`
 - `Austral\EntityBundle\Mapping\ValueAccessor\ValueAccessorInterface` and its default implementation `EntityValueAccessor`: how the mapping reads and writes a field value. They hold no closure, so the mapping can be cached.
 - `Austral\EntityBundle\PropertyAccess\FieldAccessor`: checks whether a field can be read or written with the PropertyAccess rules (getters, `is`/`has`/`can`, setters, adders, public properties), without magic methods and without an instance (`symfony/property-info`).
 ### Changed
