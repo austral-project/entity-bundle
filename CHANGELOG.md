@@ -14,6 +14,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - `Austral\EntityBundle\PropertyAccess\FieldAccessor`: checks whether a field can be read or written with the PropertyAccess rules (getters, `is`/`has`/`can`, setters, adders, public properties), without magic methods and without an instance (`symfony/property-info`).
 ### Changed
 
+- Requires `doctrine/orm` ^3.8: `EntityRepository::paginatorByQueryBuilder()` uses `OffsetPaginator::getTotalCount()`, absent from 3.7.
 - **BREAKING** Every PHP file is in strict mode (`declare(strict_types=1)`): a scalar of the wrong type given to a method of the bundle (an `int` for a `string`, a numeric string for an `int`…) throws a `TypeError` instead of being converted
 - Sources moved to `src/`, tests to `tests/` (PSR-4 `Austral\EntityBundle\` → `src/`).
 - Dependencies used by the bundle are now declared in `composer.json` (tools-bundle, Doctrine collections / DBAL, Symfony components).
