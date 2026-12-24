@@ -26,11 +26,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **BREAKING** The getter and setter closures of the mapping are replaced by value accessor objects: `FieldMapping` and `EntityClassMapping` (and their interfaces) get `setValueAccessor()` / `getValueAccessor()`, and use `EntityValueAccessor` by default.
 - **BREAKING** Services are defined explicitly (no autowiring, no autoconfiguration). Service ids named after a class (`Austral\EntityBundle\…`) are private: use the public `austral.entity.*` aliases to get a service from the container. The aliases of the listeners and subscribers are private. Autowiring a class of the bundle in an application still works.
 - **BREAKING** The protected properties of `EntityManager` are renamed: `$em` → `$doctrineEntityManager`, `$dispatcher` → `$eventDispatcher` (and the constructor arguments accordingly).
+- **BREAKING** The callable given to a method of the repository or of the entity manager (`selectByClosure()`, `countAll()`…) is called directly: in a closure, `$this` is the object that writes it, no longer the repository.
+- **BREAKING** `deleteByClosure()` throws a `\LogicException` when the closure adds no condition (`where`), instead of deleting the whole table: use `truncate()`. The value returned by the closure is ignored.
 
 ### Deprecated
 
 ### Fixed
 
+- A `static` closure, an invokable object, a callable array or a first-class callable is no longer ignored by the methods of the repository: the query was run without its filter, and `deleteByClosure()` deleted the whole table.
+- `deleteByClosure()` works with another alias than `root`.
+- The rules `html` and `default` of `#[AustralEntitySanitize]` no longer cut the text at 20,000 bytes (default limit of `symfony/html-sanitizer`) and keep the relative URLs of the images; `default` keeps the relative URLs of the links too.
+- A text modified between `persist()` and `flush()` on a new entity is sanitized (`onFlush`).
+- `isPgsql()` reads the platform of the connection: it was always `false` when a Doctrine middleware wraps the driver.
 - `FieldMapping::setObjectValue()` no longer writes the value twice when a custom setter is set (the closure was called, then `setValueByFieldname()` as well).
 - Sanitizers of the application that implement `AustralSanitizerInterface` are tagged `austral_entity.sanitizer_rule` automatically (`registerForAutoconfiguration()`). The `_instanceof` rule of 3.x only applied to the services of the bundle, so they were ignored.
 - `retrieveByKey()` throws an `\InvalidArgumentException` when the key is not a mapped field of the entity, instead of building DQL from an arbitrary string.

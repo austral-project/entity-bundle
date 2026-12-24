@@ -18,9 +18,16 @@ use Austral\EntityBundle\Event\EntityManagerEvent;
 use Austral\EntityBundle\Repository\EntityRepository;
 use Austral\EntityBundle\Tests\Fixtures\DuplicableEntity;
 use Austral\EntityBundle\Tests\Fixtures\TimestampableObject;
+use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\Driver\Middleware\AbstractDriverMiddleware;
+use Doctrine\DBAL\Driver\PDO\PgSQL\Driver;
+use Doctrine\DBAL\Platforms\AbstractPlatform;
+use Doctrine\DBAL\Platforms\MySQLPlatform;
+use Doctrine\DBAL\Platforms\PostgreSQLPlatform;
 use Doctrine\ORM\EntityManagerInterface as DoctrineEntityManagerInterface;
 use Doctrine\ORM\Mapping\ClassMetadata;
 use Doctrine\ORM\QueryBuilder;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\EventDispatcher\EventDispatcher;
@@ -120,5 +127,28 @@ final class EntityManagerTest extends TestCase
     self::assertSame([], $entityManager->selectAll());
     self::assertSame([], $entityManager->selectByClosure(null));
     self::assertSame([], $entityManager->selectByQueryBuilder($this->createMock(QueryBuilder::class)));
+  }
+
+  /**
+   * @return iterable<string, array{AbstractPlatform, bool}>
+   */
+  public static function platforms(): iterable
+  {
+    yield 'PostgreSQL' => [new PostgreSQLPlatform(), true];
+    yield 'MySQL' => [new MySQLPlatform(), false];
+  }
+
+  /**
+   * The middlewares of Doctrine (logs, profiler) wrap the driver: only the platform tells the database.
+   */
+  #[DataProvider('platforms')]
+  public function testIsPgsqlWithAWrappedDriver(AbstractPlatform $platform, bool $expected): void
+  {
+    $connection = $this->createStub(Connection::class);
+    $connection->method('getDatabasePlatform')->willReturn($platform);
+    $connection->method('getDriver')->willReturn(new class(new Driver()) extends AbstractDriverMiddleware {});
+    $this->doctrine->method('getConnection')->willReturn($connection);
+
+    self::assertSame($expected, new EntityManager($this->doctrine, $this->dispatcher)->isPgsql());
   }
 }

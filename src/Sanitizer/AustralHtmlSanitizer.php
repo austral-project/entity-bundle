@@ -66,7 +66,11 @@ class AustralHtmlSanitizer implements AustralSanitizerInterface
       ->allowRelativeLinks(true)
 
       // Images
-      ->allowElement('img', ['src', 'alt', 'width', 'height', 'loading']);
+      ->allowElement('img', ['src', 'alt', 'width', 'height', 'loading'])
+      ->allowRelativeMedias()
+
+      // No length limit: by default, Symfony cuts at 20,000 bytes without error
+      ->withMaxInputLength(-1);
 
     return new HtmlSanitizer($config);
   }

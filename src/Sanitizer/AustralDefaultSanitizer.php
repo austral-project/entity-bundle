@@ -26,7 +26,13 @@ class AustralDefaultSanitizer implements AustralSanitizerInterface
 
   public function getSanitizer(): HtmlSanitizerInterface
   {
-    $config = new HtmlSanitizerConfig()->allowSafeElements();
+    $config = new HtmlSanitizerConfig()
+      ->allowSafeElements()
+      ->allowRelativeLinks()
+      ->allowRelativeMedias()
+
+      // No length limit: by default, Symfony cuts at 20,000 bytes without error
+      ->withMaxInputLength(-1);
 
     return new HtmlSanitizer($config);
   }

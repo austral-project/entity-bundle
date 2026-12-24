@@ -21,6 +21,7 @@ use Austral\EntityBundle\Paginator\PaginatorResult;
 use Austral\EntityBundle\Repository\EntityRepositoryInterface;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Platforms\AbstractMySQLPlatform;
+use Doctrine\DBAL\Platforms\PostgreSQLPlatform;
 use Doctrine\ORM\EntityManagerInterface as DoctrineEntityManagerInterface;
 use Doctrine\ORM\EntityRepository;
 use Doctrine\ORM\Mapping\ClassMetadata;
@@ -138,7 +139,7 @@ class EntityManager implements EntityManagerInterface, EntityManagerORMInterface
    */
   public function isPgsql(): bool
   {
-    return $this->getDriver() instanceof \Doctrine\DBAL\Driver\PDO\PgSQL\Driver;
+    return $this->getDoctrineEntityManager()->getConnection()->getDatabasePlatform() instanceof PostgreSQLPlatform;
   }
 
   /**

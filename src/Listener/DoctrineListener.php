@@ -14,12 +14,13 @@ declare(strict_types=1);
 namespace Austral\EntityBundle\Listener;
 
 use Austral\EntityBundle\Services\Sanitizer;
+use Doctrine\ORM\Event\OnFlushEventArgs;
 use Doctrine\ORM\Event\PrePersistEventArgs;
 use Doctrine\ORM\Event\PreUpdateEventArgs;
 
 /**
  * Sanitizes the #[AustralEntitySanitize] properties before insert and update.
- * Declared in Resources/config/services.yaml (prePersist and preUpdate events).
+ * Declared in Resources/config/services.yaml (prePersist, preUpdate and onFlush events).
  *
  * @author Matthieu Beurel <matthieu@austral.dev>
  *
@@ -59,6 +60,27 @@ class DoctrineListener
       if ($args->hasChangedField($fieldname))
       {
         $args->setNewValue($fieldname, $value);
+      }
+    }
+  }
+
+  /**
+   * A new entity can be modified between persist() and flush(), after prePersist: it is sanitized again,
+   * and its changeset, already computed by Doctrine, is recomputed.
+   *
+   * @param OnFlushEventArgs $args
+   *
+   * @return void
+   */
+  public function onFlush(OnFlushEventArgs $args): void
+  {
+    $entityManager = $args->getObjectManager();
+    $unitOfWork = $entityManager->getUnitOfWork();
+    foreach ($unitOfWork->getScheduledEntityInsertions() as $entity)
+    {
+      if ([] !== $this->sanitizer->sanitize($entity))
+      {
+        $unitOfWork->recomputeSingleEntityChangeSet($entityManager->getClassMetadata($entity::class), $entity);
       }
     }
   }

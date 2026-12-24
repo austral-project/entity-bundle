@@ -116,12 +116,15 @@ interface EntityRepositoryInterface
   public function selectArrayLanguages(EntityInterface $object, ?callable $closure = null): array;
 
   /**
+   * Deletes the entities selected by the conditions that the closure adds to the query builder.
+   *
    * @param (callable(QueryBuilder): void)|null $closure
    * @param non-empty-string                    $alias
    *
    * @return bool
    *
    * @throws QueryException
+   * @throws \LogicException when the query builder has no condition
    */
   public function deleteByClosure(?callable $closure, string $alias = 'root'): bool;
 

@@ -16,6 +16,7 @@ namespace Austral\EntityBundle\Repository;
 use Austral\Contracts\Entity\EntityInterface;
 use Austral\EntityBundle\ORM\AustralQueryBuilder;
 use Austral\EntityBundle\Paginator\PaginatorResult;
+use Doctrine\DBAL\Platforms\PostgreSQLPlatform;
 use Doctrine\ORM\NoResultException;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\ORM\Tools\Pagination\OffsetPaginator;
@@ -79,7 +80,7 @@ abstract class EntityRepository extends \Doctrine\ORM\EntityRepository implement
    */
   public function isPgsql(): bool
   {
-    return $this->getEntityManager()->getConnection()->getDriver() instanceof \Doctrine\DBAL\Driver\PDO\PgSQL\Driver;
+    return $this->getEntityManager()->getConnection()->getDatabasePlatform() instanceof PostgreSQLPlatform;
   }
 
   /**
@@ -105,9 +106,9 @@ abstract class EntityRepository extends \Doctrine\ORM\EntityRepository implement
       ->setParameter("{$key}", $value);
 
     $queryBuilder = $this->queryBuilderExtends('retrieve-by-key', $queryBuilder);
-    if ($closure instanceof \Closure)
+    if (null !== $closure)
     {
-      $closure->call($this, $queryBuilder);
+      $closure($queryBuilder);
     }
     $query = $queryBuilder->getQuery();
     try
@@ -129,9 +130,9 @@ abstract class EntityRepository extends \Doctrine\ORM\EntityRepository implement
   {
     $queryBuilder = $this->createQueryBuilder('root');
     $queryBuilder = $this->queryBuilderExtends('retrieve-by-closure', $queryBuilder);
-    if ($closure instanceof \Closure)
+    if (null !== $closure)
     {
-      $closure->call($this, $queryBuilder);
+      $closure($queryBuilder);
     }
     $queryBuilder->setMaxResults(1);
     $query = $queryBuilder->getQuery();
@@ -160,9 +161,9 @@ abstract class EntityRepository extends \Doctrine\ORM\EntityRepository implement
     $queryBuilder = $this->queryBuilderExtends('select-all', $queryBuilder);
     $queryBuilder->orderBy($orderByAttribute, $orderByType);
     $queryBuilder->indexBy('root', 'root.id');
-    if ($closure instanceof \Closure)
+    if (null !== $closure)
     {
-      $closure->call($this, $queryBuilder);
+      $closure($queryBuilder);
     }
 
     return $this->selectByQueryBuilder($queryBuilder);
@@ -186,9 +187,9 @@ abstract class EntityRepository extends \Doctrine\ORM\EntityRepository implement
   {
     $queryBuilder = $this->createQueryBuilder($alias);
     $queryBuilder = $this->queryBuilderExtends('select-by-closure', $queryBuilder);
-    if ($closure instanceof \Closure)
+    if (null !== $closure)
     {
-      $closure->call($this, $queryBuilder);
+      $closure($queryBuilder);
     }
 
     return $this->selectByQueryBuilder($queryBuilder);
@@ -200,25 +201,25 @@ abstract class EntityRepository extends \Doctrine\ORM\EntityRepository implement
   public function deleteByClosure(?callable $closure, string $alias = 'root'): bool
   {
     $queryBuilder = $this->createQueryBuilder($alias);
-    if ($closure instanceof \Closure)
+    if (null !== $closure)
     {
-      $queryBuilderReturn = $closure->call($this, $queryBuilder);
-      if ($queryBuilderReturn)
-      {
-        $queryBuilder = $queryBuilderReturn;
-      }
+      $closure($queryBuilder);
+    }
+    if (null === $queryBuilder->getDQLPart('where'))
+    {
+      throw new \LogicException("Deleting {$this->getClassName()} without condition would empty the table: add a condition in the closure, or use truncate().");
     }
     $queryBuilderIds = clone $queryBuilder;
 
-    $ids = $queryBuilderIds->select('root.id')
-      ->indexBy('root', 'root.id')
+    $ids = $queryBuilderIds->select("{$alias}.id")
+      ->indexBy($alias, "{$alias}.id")
       ->getQuery()
       ->getArrayResult();
 
     if ($ids)
     {
       $queryBuilderDelete = $this->createQueryBuilder($alias);
-      $queryBuilderDelete->where('root.id in (:ids)')
+      $queryBuilderDelete->where("{$alias}.id in (:ids)")
         ->setParameter('ids', array_keys($ids))
         ->delete($queryBuilder->getEntityClassname(), $alias)
         ->getQuery()
@@ -268,9 +269,9 @@ abstract class EntityRepository extends \Doctrine\ORM\EntityRepository implement
   public function paginatorByClosure(?callable $closure, string $alias = 'root'): PaginatorResult
   {
     $queryBuilder = $this->createQueryBuilder($alias);
-    if ($closure instanceof \Closure)
+    if (null !== $closure)
     {
-      $closure->call($this, $queryBuilder);
+      $closure($queryBuilder);
     }
 
     return $this->paginatorByQueryBuilder($queryBuilder);
@@ -283,9 +284,9 @@ abstract class EntityRepository extends \Doctrine\ORM\EntityRepository implement
   {
     $queryBuilder = $this->createQueryBuilder('root')->select('COUNT(DISTINCT(root.id))');
     $queryBuilder = $this->queryBuilderExtends('count-all', $queryBuilder);
-    if ($closure instanceof \Closure)
+    if (null !== $closure)
     {
-      $closure->call($this, $queryBuilder);
+      $closure($queryBuilder);
     }
     $count = $queryBuilder->getQuery()->getSingleScalarResult();
 
@@ -327,9 +328,9 @@ abstract class EntityRepository extends \Doctrine\ORM\EntityRepository implement
       ->setParameter('id', $object->getId())
       ->leftJoin('root.translates', 'translates')
       ->select('translates.language');
-    if ($closure instanceof \Closure)
+    if (null !== $closure)
     {
-      $closure->call($this, $queryBuilder);
+      $closure($queryBuilder);
     }
     $query = $queryBuilder->getQuery();
     try

@@ -15,6 +15,7 @@ namespace Austral\EntityBundle\Tests\DependencyInjection;
 
 use Austral\EntityBundle\DependencyInjection\AustralEntityExtension;
 use Austral\EntityBundle\EntityAttributes\EntitiesAttributes;
+use Austral\EntityBundle\Listener\DoctrineListener;
 use Austral\EntityBundle\Mapping\Mapping;
 use Austral\EntityBundle\Sanitizer\AustralSanitizerInterface;
 use Austral\EntityBundle\Services\Sanitizer;
@@ -139,6 +140,17 @@ final class ContainerTest extends TestCase
 
     self::assertInstanceOf(\Closure::class, $closure);
     self::assertInstanceOf(EntitiesAttributes::class, $closure());
+  }
+
+  public function testTheDoctrineListenerIsCalledOnInsertUpdateAndFlush(): void
+  {
+    $container = self::loadExtension();
+
+    self::assertSame([
+      ['event' => 'prePersist', 'connection' => 'default'],
+      ['event' => 'preUpdate', 'connection' => 'default'],
+      ['event' => 'onFlush', 'connection' => 'default'],
+    ], $container->getDefinition(DoctrineListener::class)->getTag('doctrine.event_listener'));
   }
 
   /**

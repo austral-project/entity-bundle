@@ -224,6 +224,40 @@ grep -rlE '\$this->(em|dispatcher)\b' src/ | xargs sed -i -E 's/\$this->em\b/$th
 
 > **Warning:** check the result: this command also renames `$this->em` and `$this->dispatcher` in classes that do not extend the Austral entity manager. Run it only on your entity managers.
 
+### Closures of the repository: called directly
+
+The callable given to `retrieveById()`, `retrieveByKey()`, `retrieveByClosure()`, `selectAll()`, `selectByClosure()`, `selectArrayLanguages()`, `paginatorByClosure()`, `countAll()` and `deleteByClosure()` was bound to the repository (`Closure::call()`). It is now called directly: `$this` is the object that writes the closure.
+
+Before:
+
+```php
+$pages = $entityManager->selectByClosure(function (QueryBuilder $queryBuilder): void {
+  $this->addPublishedFilter($queryBuilder); // method of the repository
+});
+```
+
+After: call the method in a closure written in the repository, or give the repository to the closure.
+
+```php
+$repository = $entityManager->getRepository();
+$pages = $entityManager->selectByClosure(static function (QueryBuilder $queryBuilder) use ($repository): void {
+  $repository->addPublishedFilter($queryBuilder); // public method
+});
+```
+
+Every callable is now called. In 3.x, a `static` closure, an invokable object or a callable array was ignored, and the query was run without its filter: check the calls that relied on it.
+
+### `deleteByClosure()` requires a condition
+
+Without condition (`where`), `deleteByClosure()` throws a `\LogicException` and deletes nothing. To empty the table, use `truncate()`:
+
+```diff
+- $entityManager->deleteByClosure(null);
++ $entityManager->truncate();
+```
+
+The value returned by the closure is ignored: the closure must change the query builder it receives.
+
 ### `QueryBuilderEventSubscriber` removed
 
 `Austral\EntityBundle\EventSubscriber\QueryBuilderEventSubscriber` and the `austral.entity.query_builder.event_subscriber` service are removed: the listener did nothing. `AustralQueryBuilder::queryCondition()` still dispatches `QueryBuilderEvent::EVENT_CONDITION`, so your own listeners on this event keep working.
